@@ -475,7 +475,17 @@ const STATUS_LABEL = {
 };
 
 function Queue({ jobs, setJobs }) {
-  if (!jobs.length) return null;
+  // hide the floating "Downloads" button while the queue itself is on screen
+  const [queueVisible, setQueueVisible] = useState(false);
+  const hasJobs = jobs.length > 0;
+  useEffect(() => {
+    const el = document.getElementById('queue');
+    if (!el || !('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver(([e]) => setQueueVisible(e.isIntersecting), { threshold: 0.15 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasJobs]);
+  if (!hasJobs) return null;
   const finished = jobs.filter((j) => ['done', 'error', 'cancelled'].includes(j.status));
   const activeCount = jobs.length - finished.length;
 
@@ -491,7 +501,8 @@ function Queue({ jobs, setJobs }) {
   }
 
   return (
-    <section className="card queue">
+    <>
+    <section className="card queue" id="queue">
       <div className="q-head">
         <h2>
           Downloads <span className="count">{activeCount ? `${activeCount} active` : 'all finished'}</span>
@@ -547,5 +558,11 @@ function Queue({ jobs, setJobs }) {
         ))}
       </ul>
     </section>
+    {activeCount > 0 && !queueVisible && (
+      <a className="queue-fab" href="#queue" aria-label={`Downloads: ${activeCount} active`}>
+        <span className="fab-dot" /> Downloads <b>{activeCount}</b>
+      </a>
+    )}
+    </>
   );
 }
